@@ -4,7 +4,8 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 from math import prod
 
 from .engine import capture_inputs, price_boq
-from .validation import fixed_number, number, output, text, unit
+from .boq_queries import query_schedules
+from .validation import check_fields, fixed_number, identifier, number, output, text, unit
 
 
 DIMENSION_COUNT = {'nr': 0, 'm': 1, 'm2': 2, 'm3': 3}
@@ -22,28 +23,13 @@ MEASUREMENT_FIELDS = {
 }
 
 
-def check_fields(record, allowed, name):
-    if not isinstance(record, dict):
-        raise ValueError(f'{name}: use an object')
-    unknown = record.keys() - allowed
-    if unknown:
-        raise ValueError(f'{name}: unknown field {min(unknown)}')
-
-
-def identifier(record, key, name):
-    value = record.get(key)
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f'{name}: {key} is required')
-    return text(value, f'{name} {key}', 100)
-
-
 def decimal_text(value):
     return format(value.normalize(), 'f') if value else '0'
 
 
 @capture_inputs
 def measured_boq(data):
-    check_fields(data, {'project', 'quantity_places', 'measurement_standard', 'items', 'measurements'}, 'Measured BoQ')
+    check_fields(data, {'project', 'quantity_places', 'measurement_standard', 'items', 'measurements', 'queries'}, 'Measured BoQ')
     settings = data.get('project', {})
     check_fields(settings, PROJECT_FIELDS, 'project')
     places = data.get('quantity_places', 6)
@@ -164,4 +150,6 @@ def measured_boq(data):
         quantity_places=places, taking_off=taking_off, squaring=squaring, abstract=abstract,
         daywork_rates=daywork_rates,
     )
+    if 'queries' in data:
+        result.update(query_schedules(data['queries'], result, settings))
     return result

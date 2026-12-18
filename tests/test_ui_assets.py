@@ -110,6 +110,24 @@ assert.throws(() => ui.normalizedInputs('measured-boq',{items:[{item_id:'F01', u
 assert.throws(() => ui.normalizedInputs('measured-boq',{measurements:[{dimensions:'4, 2'}]}), /dimensions/);
 const countForm = ui.normalizedInputs('measured-boq', {measurements:[{dimensions:[],timesing:3}]});
 assert.deepEqual(ui.measuredBoqInput(countForm).measurements[0].dimensions,[]);
+assert.equal(edited.queries, undefined);
+const queryInput = {query_id:'Q1',status:'assumed',question:'Supply only?',basis:'Supply',reason:'Schedule',
+  source_ref:'SK-2',links:[{item_id:'F01',action:'reprice',alternative_rate:'112.123456'},
+    {item_id:'F02',action:'omit'}, {item_id:'D01',action:'reference'}]};
+const queried = ui.normalizedInputs('measured-boq', {...measuredInput,queries:[queryInput]});
+assert.deepEqual(ui.measuredBoqInput(queried).queries,[queryInput]);
+queried.queries[0].links[0].alternative_rate='0';
+assert.equal(ui.measuredBoqInput(queried).queries[0].links[0].alternative_rate,'0');
+assert.equal(queryInput.links[0].alternative_rate,'112.123456');
+const open = ui.normalizedInputs('measured-boq',{queries:[{query_id:'Q2',question:'Scope?'}]});
+assert.deepEqual(open.queries[0].links, []);
+assert.equal(open.queries[0].status,'open');
+for(const bad of [{status:'assume'},{links:{}},{links:[{action:'ignore'}]},
+                  {source_ref:false},{reason:12},{links:[{item_id:42}]},
+                  {links:[{item_id:'F01',action:'reprice',alternative_rate:true}]},
+                  {links:[{action:'reference',alternative_rate:55}]},{links:[{wrong:'X01'}]}]){
+  assert.throws(()=>ui.normalizedInputs('measured-boq',{queries:[bad]}));
+}
 assert.ok(fields.benchmark.includes('source_type'));
 assert.ok(fields.appraise.includes('profit_basis'));
 assert.deepEqual(ui.restoreIndexSource({base_index:100,target_index:120}), null);

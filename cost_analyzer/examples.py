@@ -47,6 +47,26 @@ def measured_boq_example():
             {'measurement_id':'M02','item_id':'F01','drawing_ref':'Illustrative sketch SK-01 Rev A',
              'operation':'deduct','dimensions':['0.4','0.6','0.3'],'note':'Shared junction counted above'},
         ],
+        'queries': [
+            {'query_id': 'Q01', 'status': 'assumed',
+             'question': 'Does OH&P apply to the specialist floor allowance?',
+             'basis': 'Include the PC sum in the OH&P base.',
+             'reason': 'The example gives one percentage for the whole bill. Test exclusion separately.',
+             'source_ref': 'Practice exercise, PC01',
+             'links': [{'item_id': 'PC01', 'action': 'exclude_ohp'}]},
+            {'query_id': 'Q02', 'status': 'open',
+             'question': 'How sensitive is the total to the concrete rate?',
+             'basis': 'Keep the original rate for the measured volume.',
+             'reason': 'The alternative rate is a sensitivity test only.',
+             'source_ref': 'Illustrative rates, no quotation',
+             'links': [{'item_id': 'F01', 'action': 'reprice', 'alternative_rate': '130.00'}]},
+            {'query_id': 'Q03', 'status': 'resolved',
+             'question': 'Is the shared junction counted twice?',
+             'basis': 'Deduct one overlap in M02.',
+             'reason': 'Both strips in M01 include the same 0.4 m junction.',
+             'source_ref': 'Illustrative sketch SK-01 Rev A, M01 and M02',
+             'links': [{'item_id': 'F01', 'action': 'reference'}]},
+        ],
     }
 
 

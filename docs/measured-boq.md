@@ -28,3 +28,54 @@ The shared BOQ engine applies the entered preliminaries percentage to priced ite
 In the example, two strips give 2 × 4.2 × 0.6 × 0.3 = 1.512 m³. A junction deduction of 0.072 m³ leaves 1.440 m³. At £120.50/m³ the bill amount is £173.52. The £100 PC sum brings the subtotal to £273.52. OH&P is £54.70 and contingency is £22.98, giving **£351.20**. The example uses invented arithmetic inputs.
 
 The Excel export preserves exact unrounded quantities as text and billed quantities as numbers. **Checks** compares the rounded abstract with the bill and recalculates line amounts. Edit the saved JSON and re-export to change the estimate. The accompanying CSV and HTML retain the same item IDs and reference records.
+
+<a id="queries"></a>
+## Queries and alternatives / 疑问记录与试算
+
+In **Measured BOQ**, choose **Queries and pricing assumptions → Add query**. Record the question and select **Link bill item** for each affected line. Choose **Calculate and view results**, then expand a query to review the cost changes. **Unresolved only** filters the screen. Exports retain all entries.
+
+在「计量到清单」中选择「疑问与计价假设 → 添加疑问」，填写问题并关联清单项。「计算并查看结果」后展开疑问，查看每项费用的原金额、试算金额、变动和计费基数。「仅看未确认」只筛选屏幕显示，导出保留全部记录。
+
+| Status / 状态 | Required fields / 必填项 |
+| --- | --- |
+| `open` · 待答复 | Unique `query_id` and `question`. Use this default while waiting for information. / 疑问编号和问题。 |
+| `assumed` · 暂按假设计价 | Also record `basis` and `reason`. The assumption remains under review. / 补充采用的做法及理由，仍计入未确认事项。 |
+| `resolved` · 已解决 | Also supply `source_ref` for the decision. The tool checks that a reference exists. The estimator must check its content. / 还要填写依据出处，内容由使用者核实。 |
+
+Add the optional `queries` array beside `items` and `measurements` in the [worked example](../examples/measured-boq.json). Each query can group several changes. A bill item may appear once per query. The limits are 1,000 queries and 10,000 links in total.
+
+```json
+{
+  "queries": [
+    {
+      "query_id": "Q01",
+      "status": "assumed",
+      "question": "Does OH&P apply to the floor allowance?",
+      "basis": "Include PC01 in the adopted base.",
+      "reason": "The exercise gives one percentage for the whole bill.",
+      "links": [{"item_id": "PC01", "action": "exclude_ohp"}]
+    }
+  ]
+}
+```
+
+| Link action / 试算方式 | Effect on that alternative / 对该次试算的影响 |
+| --- | --- |
+| `reference` · 仅关联 | Keeps the link without pricing a change. This is the only action for rates-only dayworks. / 不产生试算金额，计日工费率仅可关联。 |
+| `omit` · 不计此项 | Removes the full line amount from the alternative. / 试算时扣除整项金额。 |
+| `reprice` · 替换单价 | Multiplies the billed quantity by `alternative_rate` in the same currency and unit. Supply a non-negative rate with up to six decimal places. / 用已舍入清单量乘试算单价，单位与币种不变。 |
+| `exclude_ohp` · PC 金额不计入 OH&P 基数 | Retains the PC sum in direct cost and the preliminaries base. Deducts it only when calculating OH&P. / 保留 PC 金额及现场费用的计算基数，仅调整总部费与利润基数。 |
+
+The £351.20 example compares two **independent** alternatives. Each one recalculates the rounded amounts for preliminaries, OH&P, contingency, fees and VAT. To test a combined change, group the relevant links in a single query. Adding the separate differences can double-count a line or miss interactions.
+
+| Example / 示例 | Direct / 直接费 | OH&P | Contingency / 风险准备 | Total / 总价 | Change / 变动 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Adopted bill / 原清单 | £273.52 | £54.70 | £22.98 | £351.20 | — |
+| Q01 · PC01 excluded from OH&P | £273.52 | £34.70 | £21.58 | £329.80 | −£21.40 |
+| Q02 · F01 at £130/m³ | £287.20 | £57.44 | £24.12 | £368.76 | +£17.56 |
+
+**Direct value under review** counts the adopted amount of each priced item linked to open or assumed queries once. It measures the value being reviewed. A reference-only entry has no alternative total, whereas a zero-price scenario has a numeric zero.
+
+**关联原金额**按未确认疑问关联的清单项去重汇总，不能当成预计损失。每条疑问都以同一份原清单为起点，变动额不能相加。要比较同时发生的几项改变，请把它们放在同一条疑问下。仅关联时试算总价留空，零元试算会显示数值 0。
+
+The Excel schedules **Queries**, **Query links** and **Query effects** correspond to `query_register`, `query_links` and `query_effects` in JSON and the ZIP tables. Schedules appear when they have rows. **Checks** reconciles linked changes to direct cost, stage totals and differences to the register, and each alternative back to the adopted total. Keep the exported row order for these checks. Edit inputs in the app and recalculate to change the estimate.
