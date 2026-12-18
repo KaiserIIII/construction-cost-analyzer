@@ -2,6 +2,7 @@ import copy
 import csv
 import io
 import json
+from pathlib import Path
 import unittest
 from zipfile import ZipFile
 
@@ -25,6 +26,18 @@ def case(*queries):
 
 
 class QueryTests(unittest.TestCase):
+    def test_browser_and_cli_example_keep_the_same_adopted_price(self):
+        example = measured_boq_example()
+        path = Path(__file__).resolve().parents[1] / 'examples' / 'measured-boq.json'
+        self.assertEqual(example, json.loads(path.read_text(encoding='utf-8')))
+        result = measured_boq(example)
+        self.assertEqual(result['total'], 351.20)
+        self.assertEqual(result['unresolved_direct_cost'], 273.52)
+        self.assertEqual([q['alternative_total'] for q in result['query_register']],
+                         [329.80, 368.76, None])
+        self.assertEqual([q['total_change'] for q in result['query_register']],
+                         [-21.40, 17.56, None])
+
     def test_exports_include_safe_traceable_alternatives_and_excel_checks(self):
         data = case(
             dict(query('Q1', {'item_id': 'PC01', 'action': 'exclude_ohp'}),
