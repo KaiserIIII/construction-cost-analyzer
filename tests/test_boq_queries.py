@@ -1,8 +1,13 @@
 import copy
+import csv
+import io
+import json
 import unittest
+from zipfile import ZipFile
 
 from cost_analyzer.examples import measured_boq_example
 from cost_analyzer.measured_boq import measured_boq
+from cost_analyzer.web import prepare_export
 
 
 def query(query_id='Q1', *links):
@@ -20,6 +25,40 @@ def case(*queries):
 
 
 class QueryTests(unittest.TestCase):
+    def test_exports_include_safe_traceable_alternatives_and_excel_checks(self):
+        data = case(
+            dict(query('Q1', {'item_id': 'PC01', 'action': 'exclude_ohp'}),
+                 reason='<example>', source_ref='=Example()'),
+            query('Q2', {'item_id': 'F01', 'action': 'reprice', 'alternative_rate': '130.005'}),
+            query('Q3', {'item_id': 'F01'}),
+        )
+        payload = {'tool': 'measured-boq', 'inputs': data, 'format': 'zip', 'language': 'bilingual'}
+        contents, _, _ = prepare_export(payload)
+        with ZipFile(io.BytesIO(contents)) as archive:
+            self.assertEqual(json.loads(archive.read('inputs.json')), data)
+            html = archive.read('report.html').decode()
+            self.assertIn('疑问记录 / Query register', html)
+            self.assertIn('Do not add the changes', html)
+            self.assertIn('&lt;example&gt;', html)
+            self.assertNotIn('<example>', html)
+            registers = archive.read('tables/query_register.csv').decode('utf-8-sig')
+            self.assertIn("'=Example()", registers)
+            csv_rows = list(csv.DictReader(io.StringIO(archive.read('report.csv').decode('utf-8-sig'))))
+            changes = [r for r in csv_rows if r['field'] == 'total_change']
+            self.assertEqual([(r['value'], r['unit']) for r in changes],
+                             [('-21.4', 'money'), ('12.21', 'money'), ('', 'money')])
+            with ZipFile(io.BytesIO(archive.read('estimate.xlsx'))) as workbook:
+                manifest = workbook.read('xl/workbook.xml').decode()
+                for name in ('Queries', 'Query links', 'Query effects'):
+                    self.assertIn(f'name="{name}"', manifest)
+                sheets = ''.join(workbook.read(n).decode() for n in workbook.namelist()
+                                 if n.startswith('xl/worksheets/'))
+                self.assertNotIn('<f>Example()', sheets)
+                self.assertIn('排除该笔 PC 金额', sheets)
+                self.assertIn('<v>-21.4</v>', sheets)
+                self.assertRegex(sheets, r"SUM\('Query effects'![A-Z]+5:[A-Z]+10\)-Queries![A-Z]+5")
+                self.assertRegex(sheets, r"SUM\('Query effects'![A-Z]+11:[A-Z]+16\)-Queries![A-Z]+6")
+
     def test_register_deduplicates_unresolved_cost_and_preserves_original_bill(self):
         data = case(
             query('Q1', {'item_id': 'F01'}, {'item_id': 'D01'}),

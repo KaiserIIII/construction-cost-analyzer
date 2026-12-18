@@ -25,10 +25,28 @@ LABELS.update({
     'deducted_quantity':'扣减合计 / Deducted quantity', 'net_quantity':'未舍入净量 / Unrounded net quantity',
     'quantity_places':'清单工程量小数位 / Billing quantity decimal places',
     'measurement_standard':'计量规则 / Measurement standard', 'kind':'清单项类型 / Item type',
+    'query_register':'疑问记录 / Query register', 'query_links':'关联清单项 / Linked bill items',
+    'query_effects':'分项费用对比 / Alternative cost breakdown',
+    'query_id':'疑问编号 / Query ID', 'status':'状态 / Status', 'question':'疑问 / Question',
+    'reason':'理由 / Reason', 'action':'试算方式 / Alternative treatment',
+    'unresolved_query_count':'未确认疑问数 / Unresolved queries',
+    'unresolved_item_count':'未确认疑问关联的清单项数（去重） / Distinct priced items under review',
+    'unresolved_direct_cost':'关联清单原金额（去重） / Direct value under review, counted once',
+    'alternative_total':'试算总价 / Alternative total', 'total_change':'总价变动 / Total change',
+    'alternative_rate':'试算单价 / Alternative rate', 'alternative_base':'试算基数 / Alternative base',
+    'alternative_amount':'试算金额 / Alternative amount', 'amount_change':'金额变动 / Change',
+    'open':'待答复 / Open', 'assumed':'暂按假设计价 / Assumed', 'resolved':'已解决 / Resolved',
+    'reference':'仅关联 / Reference only', 'omit':'不计此项 / Omit item',
+    'reprice':'替换单价 / Replace rate', 'exclude_ohp':'从管理费与利润基数排除该笔 PC 金额 / Exclude PC sum from OH&P base',
 })
 
+QUERY_SHEETS = {'query_register': 'Queries', 'query_links': 'Query links', 'query_effects': 'Query effects'}
+QUERY_NOTE = ('关联金额按原清单去重统计。每条疑问单独试算，变动额不可相加。 / '
+              'Linked amounts count each original bill item once. Each alternative starts from the same bill. '
+              'Do not add the changes together.')
 MEASUREMENT_SHEETS = {
     'taking_off': 'Taking off', 'squaring': 'Squaring', 'abstract': 'Abstract', 'daywork_rates': 'Daywork rates',
+    **QUERY_SHEETS,
 }
 EXACT_QUANTITIES = {'squared_quantity', 'added_quantity', 'deducted_quantity', 'net_quantity'}
 
@@ -148,12 +166,13 @@ def csv_safe(value):
 
 
 MONEY_FIELDS={'total','cost','amount','base','gdv','profit','target_gdv','residual_land_value','building_works',
+ 'alternative_total','total_change','alternative_base','alternative_amount','amount_change',
  'preliminaries','overheads_profit','contingency','fees','vat','budget','actual_cost',
  'loan_repayment','equity_cashflow','budget_cashflow','loan_draw','loan_balance','interest','arrangement_fee',
  'sales','marketing','land_payment','works_payment','present_value','land_cost','works_and_fees','finance',
  'loan_principal','breakeven_gdv','affordable_cost','budget_npv','equity_npv','npv','material','labour','plant',
  'subcontract','facilitating_cost','normalized_cost','cost_deviation','nominal_cost'}
-RATE_FIELDS={'rate','base_rate','adjusted_rate','direct_rate','quoted_rate','cost_per_unit','cost_per_m2',
+RATE_FIELDS={'rate','alternative_rate','base_rate','adjusted_rate','direct_rate','quoted_rate','cost_per_unit','cost_per_m2',
  'cost_per_dwelling','normalized_cost_per_m2','land_rate','site_clearance_rate','cost_per_m2_mean','cost_per_m2_median',
  'cost_per_unit','pack_price','crew_hourly_cost','plant_hourly_cost','subcontract_per_unit','cost_per_unit'}
 
@@ -179,7 +198,7 @@ def field_unit(key,row=None):
     if key=='sale_price':return 'money/dwelling'
     if key in MONEY_FIELDS or key.endswith('_cost'):return 'money'
     if key.endswith('_date') or key=='date':return 'date'
-    if key in ('count','units_count','option_count','viable_count','period'):return 'count'
+    if key in ('count','units_count','option_count','viable_count','period','unresolved_item_count','unresolved_query_count'):return 'count'
     if key in ('duration_months','prep_months','month'):return 'month'
     if key.endswith('index'):return 'index'
     if key in EXACT_QUANTITIES or key in ('quantity','gross_quantity','deduction','consumption','purchased_consumption'):
@@ -319,7 +338,7 @@ def report_html(result,language='bilingual'):
     def cell(value):return escape(clean_text('—' if value is None else value))
     def display(value,key,row):
         value=source_preview(value,key,row,language)
-        if key=='label':return label(str(value),language)
+        if key in ('label','status','action'):return label(str(value),language)
         if key=='warning':return standard_warning(str(value),language)
         value=typed_source_value(value,field_unit(key,row))
         if isinstance(value,bool):return translated('是 / Yes',language) if value else translated('否 / No',language)
@@ -362,6 +381,10 @@ def report_html(result,language='bilingual'):
         if section in ('summary','option_comparison','inputs_json','option_settings') or any(r['option_id'] for r in records):continue
         content+='<h2>'+cell(label(section,language))+'</h2>'
         if section in ('effective_settings','adjustments'):content+=''.join(metric_table(r) for r in records)
+        elif section in QUERY_SHEETS:
+            if section=='query_register':
+                content+='<p class="notice">'+cell(translated(QUERY_NOTE,language))+'</p>'
+            content+=table(records,[k for k in records[0] if k not in ('row_id','option_id')])
         elif section=='inputs':
             content+=table([{'field':r['field'],'value':r['value'],'unit':r['unit']} for r in records],['field','value','unit'])
         else:content+=table(records)
@@ -401,13 +424,14 @@ def report_xlsx(result,language='bilingual'):
     def schedule(name,records,fields=None):
         fields=fields or list(dict.fromkeys(k for row in records for k in row))
         headers=[label(k,language)+'\n'+k for k in fields]
-        rows=[[],[Cell(name,6)],[Cell(snapshot,7)],headers]
+        note = translated(QUERY_NOTE,language) if name in QUERY_SHEETS.values() else snapshot
+        rows=[[],[Cell(name,6)],[Cell(note,7)],headers]
         for record in records:
             row=[]
             for j,key in enumerate(fields,1):
                 value=record.get(key)
                 value=source_preview(value,key,record,language)
-                if key=='label' and value is not None:value=label(str(value),language)
+                if key in ('label','status','action') and value is not None:value=label(str(value),language)
                 if key=='warning' and value is not None:value=standard_warning(str(value),language)
                 row.append(excel_value(value,key,record))
                 refs[(record.get('row_id'),key)]=(name,f'{column(j)}{len(rows)+1}',record.get(key))
@@ -434,7 +458,11 @@ def report_xlsx(result,language='bilingual'):
         rows=[{'row_id':f'summary.{key}','option_id':'','field':key,'value':value,'unit':field_unit(key,tables['summary'][0]),'currency':result.get('currency','')} for key,value in {**adopted_metadata(result),**tables['summary'][0]}.items() if key not in ('row_id','option_id')]
         schedule('Summary',rows)
         for section,name in MEASUREMENT_SHEETS.items():
-            if tables.get(section):schedule(name,tables[section])
+            if tables.get(section):
+                fields = None
+                if section in QUERY_SHEETS:
+                    fields = [key for key in tables[section][0] if key not in ('row_id','option_id')]
+                schedule(name,tables[section],fields)
         for section,name in [('items','BOQ'),('breakdown','Cost plan'),('materials','Resources'),('projects','Benchmarks'),('adjustments','Adjustments'),('element_totals','Elements'),('discounted_cashflows','Appraisal')]:
             if tables.get(section):schedule(name,tables[section])
     input_records=[]
@@ -480,6 +508,24 @@ def report_xlsx(result,language='bilingual'):
                       f'{source}-{bill}', Decimal(str(abstract_quantity))-Decimal(str(quantity)), 0,
                       '汇总表舍入量减清单量 / Rounded abstract quantity minus bill quantity')
                 checks[-1]['check'] += f' · {item_id}'
+    effects_by_query = {}
+    for row in tables.get('query_effects', []):
+        effects_by_query.setdefault(row['query_id'], []).append(row)
+    for query in tables.get('query_register', []):
+        effects = effects_by_query.get(query['query_id'])
+        if not effects:
+            continue
+        for detail, field, title in (
+            ('alternative_amount','alternative_total','试算总价 / Alternative total'),
+            ('amount_change','total_change','总价变动 / Total change'),
+        ):
+            first, _ = ref(effects[0]['row_id'], detail)
+            last = refs[(effects[-1]['row_id'], detail)][1]
+            target, expected = ref(query['row_id'], field)
+            actual = sum(Decimal(str(stage[detail])) for stage in effects)
+            check('', title, f'ROUND(SUM({first}:{last})-{target},2)', actual-Decimal(str(expected)), 0,
+                  '分项金额合计减疑问表金额 / Sum of cost stages minus query register value')
+            checks[-1]['check'] += ' · ' + query['query_id']
     for record in options:
         oid=record['option_id'];housing=[r for r in tables.get('housing',[]) if r['option_id']==oid];flows=[r for r in tables.get('cashflows',[]) if r['option_id']==oid]
         def total_of(rows,key):
