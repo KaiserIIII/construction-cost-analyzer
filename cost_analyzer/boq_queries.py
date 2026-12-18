@@ -57,6 +57,7 @@ def price_link(link, item, name):
         'quantity': item.get('quantity'), 'rate': item['rate'], 'amount': original,
         'alternative_rate': output(rate) if rate is not None else None,
         'alternative_amount': output(alternative, 2) if alternative is not None else None,
+        'amount_change': output(alternative - Decimal(str(original)), 2) if alternative is not None else None,
     }
 
 
@@ -64,10 +65,9 @@ def compare(entry, changes, bill, settings):
     direct = Decimal(str(bill['direct_cost']))
     excluded = ZERO
     for link in changes:
-        original = Decimal(str(link['amount']))
-        direct += Decimal(str(link['alternative_amount'])) - original
+        direct += Decimal(str(link['amount_change']))
         if link['action'] == 'exclude_ohp':
-            excluded += original
+            excluded += Decimal(str(link['amount']))
     alternative = allowances(direct, settings, ohp_exclusion=excluded)
     entry['alternative_total'] = alternative['total']
     entry['total_change'] = output(Decimal(str(alternative['total'])) - Decimal(str(bill['total'])), 2)

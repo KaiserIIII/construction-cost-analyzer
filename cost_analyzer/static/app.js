@@ -871,9 +871,9 @@
       if(notes.children.length)detail.append(notes);
       if(links.has(row.query_id)){
         const rows=links.get(row.query_id);
-        const columns=['item_id','action','amount','alternative_amount'];
+        const columns=['item_id','action','amount','alternative_amount','amount_change'];
         if(rows.some(link=>link.action==='reprice'))columns.splice(2,0,'rate','alternative_rate');
-        detail.append(table(rows,columns,{format,labels:{amount:'original',alternative_amount:'altAmount'}}));
+        detail.append(table(rows,columns,{format,labels:{amount:'original',alternative_amount:'altAmount',amount_change:'change'}}));
       }
       if(effects.has(row.query_id)){
         detail.append(table(effects.get(row.query_id),['label','amount','alternative_amount','amount_change','base','alternative_base'],{

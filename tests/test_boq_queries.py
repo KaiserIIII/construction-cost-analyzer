@@ -71,6 +71,29 @@ class QueryTests(unittest.TestCase):
                 self.assertIn('<v>-21.4</v>', sheets)
                 self.assertRegex(sheets, r"SUM\('Query effects'![A-Z]+5:[A-Z]+10\)-Queries![A-Z]+5")
                 self.assertRegex(sheets, r"SUM\('Query effects'![A-Z]+11:[A-Z]+16\)-Queries![A-Z]+6")
+                self.assertRegex(sheets, r"SUM\('Query links'!J6:J6\)-'Query effects'!H11")
+                self.assertIn("ROUND(Queries!G5-Queries!H5-Summary!D11,2)", sheets)
+
+    def test_check_differences_use_reported_data_and_mixed_item_links(self):
+        from cost_analyzer.reporting import report_xlsx
+        from xml.etree import ElementTree as ET
+        result = measured_boq(case(
+            query('R', {'item_id':'D01'}),
+            query('A', {'item_id':'F01','action':'omit'}, {'item_id':'PC01'}),
+        ))
+        self.assertEqual([link['amount_change'] for link in result['query_links']], [None, -120.50, None])
+        # Simulate a report mismatch without changing any bill or input.
+        result['query_links'][1]['amount_change'] += 2
+        result['query_register'][1]['alternative_total'] += 1
+        with ZipFile(io.BytesIO(report_xlsx(result))) as book:
+            ns = {'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+            names = ET.fromstring(book.read('xl/workbook.xml')).findall('.//s:sheet',ns)
+            checks = next(i for i,s in enumerate(names,1) if s.get('name')=='Checks')
+            root = ET.fromstring(book.read(f'xl/worksheets/sheet{checks}.xml'))
+            cached = {cell.findtext('s:f',namespaces=ns):float(cell.findtext('s:v',namespaces=ns))
+                      for cell in root.findall('.//s:c',ns) if cell.find('s:f',ns) is not None}
+        self.assertEqual(cached["ROUND(SUM('Query links'!J6:J7)-'Query effects'!H5,2)"], 2)
+        self.assertEqual(cached['ROUND(Queries!G6-Queries!H6-Summary!D11,2)'], 1)
 
     def test_register_deduplicates_unresolved_cost_and_preserves_original_bill(self):
         data = case(

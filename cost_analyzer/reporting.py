@@ -509,12 +509,32 @@ def report_xlsx(result,language='bilingual'):
                       '汇总表舍入量减清单量 / Rounded abstract quantity minus bill quantity')
                 checks[-1]['check'] += f' · {item_id}'
     effects_by_query = {}
+    links_by_query = {}
+    for row in tables.get('query_links', []):
+        links_by_query.setdefault(row['query_id'], []).append(row)
     for row in tables.get('query_effects', []):
         effects_by_query.setdefault(row['query_id'], []).append(row)
     for query in tables.get('query_register', []):
         effects = effects_by_query.get(query['query_id'])
         if not effects:
             continue
+        links = links_by_query[query['query_id']]
+        first, _ = ref(links[0]['row_id'], 'amount_change')
+        last = refs[(links[-1]['row_id'], 'amount_change')][1]
+        direct = next(stage for stage in effects if stage['label']=='direct_cost')
+        target, expected = ref(direct['row_id'], 'amount_change')
+        actual = sum(Decimal(str(link['amount_change'] or 0)) for link in links)
+        check('', '清单变动 / Bill changes', f'ROUND(SUM({first}:{last})-{target},2)',
+              actual-Decimal(str(expected)), 0,
+              '关联清单项变动合计减直接费变动 / Sum of linked changes minus change in direct cost')
+        checks[-1]['check'] += ' · ' + query['query_id']
+        alt, price = ref(query['row_id'], 'alternative_total')
+        change, delta = ref(query['row_id'], 'total_change')
+        base, adopted = ref('summary.total','value')
+        check('', '原清单总价 / Adopted total', f'ROUND({alt}-{change}-{base},2)',
+              Decimal(str(price))-Decimal(str(delta))-Decimal(str(adopted)), 0,
+              '试算总价减变动额再减原价 / Alternative total less change and adopted total')
+        checks[-1]['check'] += ' · ' + query['query_id']
         for detail, field, title in (
             ('alternative_amount','alternative_total','试算总价 / Alternative total'),
             ('amount_change','total_change','总价变动 / Total change'),

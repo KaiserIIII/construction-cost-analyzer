@@ -27,6 +27,7 @@ Open **http://127.0.0.1:8765/**. On Windows, double-click `start.cmd`. Select **
 | Unit-rate build-up | Material pack conversions and waste, whole-crew productivity, plant output, subcontract costs and markup. Transfer the priced rate to a BOQ item. |
 | Bill of quantities | Import CSV or add items in the browser. Calculate rounded line amounts, element totals and project allowances. Included-cost flags prevent adding preliminaries or OH&P twice. |
 | Measured BOQ | Link dimension records to bill items, square additions and deductions, abstract net quantities and apply rates. Export the drawing references, dimension sheets, abstract and priced BOQ. |
+| Queries and alternatives | In Measured BOQ, document a decision, link the affected items and test how a scope or rate change affects the total. Keep the adopted bill intact. |
 | Comparable projects | Filter by function, region, currency, cost scope and evidence type; normalize compatible price/location indices and compare median, quartiles and budget deviations. |
 | Development appraisal | Annual end-of-period cashflows, NPV, conventional IRR, simple and discounted payback, and residual land value with profit on GDV or total cost. |
 | Residential options | Housing mixes, a detailed OCE, staged monthly borrowing, profit on cost, annualized IRR, finance-aware residual land value, independent option programmes and up to 49 cost/value sensitivities per option. |
@@ -64,6 +65,8 @@ python -m cost_analyzer development examples/development-extended.json --output 
 Each report directory contains XLSX, HTML, UTF-8 CSV, JSON and ZIP. Add `--language zh`, `--language en` or `--language bilingual` to select the report language. [The export guide](docs/exports.md) documents units, stable identifiers and the package manifest. Run `python -m cost_analyzer --help` or append `--help` to a command for available flags.
 
 In the browser, open **Measured BOQ** to add bill items and dimension records, or select **Load worked example**. The example subtracts a junction overlap before pricing 1.440 m³, includes a £100 prime cost sum and lists daywork rates separately. The priced total is £351.20. See [the measurement-to-bill workflow](docs/measured-boq.md) for the input fields and rounding rules.
+
+Expand **Q01** to see why excluding the £100 PC sum from the OH&P base reduces the total by **£21.40**. OH&P falls by £20.00 and contingency falls by £1.40. **Q02** independently tests a replacement concrete rate. The [query register](docs/measured-boq.md#queries) links each comparison to its evidence, cost stages and Excel checks.
 
 For early-cost-advice coursework, select **Development options**, enter each housing mix and the required allowance bases, and compare the OCE, monthly finance and sensitivity tables. An option is recommended only when it meets the entered return-on-cost hurdle. [The development workflow](docs/development-workflow.md) explains embedded preliminaries, alternative reserve scopes and the distinction between completion indices and future inflation allowances. This module retains Decimal precision until display rounding.
 
