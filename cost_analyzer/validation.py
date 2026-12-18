@@ -91,3 +91,18 @@ def text(value, name, limit=2000):
     if len(result)>limit:
         raise ValueError(f'{name}: maximum {limit} characters')
     return result
+
+
+def check_fields(record, allowed, name):
+    if not isinstance(record, dict):
+        raise ValueError(f'{name}: use an object')
+    unknown = record.keys() - allowed
+    if unknown:
+        raise ValueError(f'{name}: unknown field {min(unknown)}')
+
+
+def identifier(record, key, name):
+    value = record.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f'{name}: {key} is required')
+    return text(value, f'{name} {key}', 100)
