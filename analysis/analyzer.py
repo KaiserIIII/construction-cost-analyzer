@@ -31,7 +31,7 @@ def main():
         result=benchmark(scenario_csv(rows),{'currency':'CNY','source_type':'illustrative'},100,100)
         result['warnings'].append('Original costs have no verified price-index or cost-scope basis. Indexes stay at 100 (no adjustment); completion date is a proxy label, not a verified rate price date.')
         print(f'Original illustrative records: {result["sample_count"]}; derived over-budget count: {result["over_budget_count"]}')
-        export_report(result,args.output)
+        export_report(result,args.output,source_paths=(args.input,))
         return 0
     except (ValueError,OSError,KeyError) as exc:
         print(f'Error: {exc}',file=sys.stderr);return 2

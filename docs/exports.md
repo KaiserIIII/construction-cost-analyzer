@@ -8,6 +8,10 @@ Save input JSON at any stage and reload it to continue. Input JSON and housing C
 
 输入尚未填完也可保存 JSON，重新载入后继续。输入 JSON 与住宅 CSV 均通过本地附件下载。同类项目比较会在 `inputs.json` 保留完整原始 CSV；打印报告和工作簿仅展示来源摘要，避免把整份 CSV 塞进单元格。
 
+**Command line · 命令行**  If your input is named `report.json`, write the reports to a different directory, for example `--output outputs/run-01`. Before writing any report, the command checks whether one of the five destinations points to an input file, including the BOQ project file. A collision returns exit code 2 and leaves the existing reports untouched. Other reports in the destination can still be refreshed.
+
+输入名为 `report.json` 时，可用 `--output outputs/run-01` 指定另一个目录。命令行会在写入前核对五个输出文件和全部输入文件，包括 BOQ 的项目配置。遇到同一文件时返回退出码 2，保留原始输入和已有报告。没有冲突时仍可更新旧报告。
+
 | File / 文件 | Use / 用途 |
 | --- | --- |
 | `.xlsx` | Typed schedules with frozen headings, filters, print titles and native number/date formats. Development estimates include Summary, Cost plan, Housing, Cashflow, Sensitivity, Inputs and Checks. / 金额、数量、百分比与日期保留正确类型，提供汇总、费用、户型、现金流、敏感性、输入及核对表。 |

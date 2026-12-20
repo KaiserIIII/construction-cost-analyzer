@@ -2,9 +2,11 @@
 
 [简体中文](README_zh.md) · [Methods](docs/course-methods.md) · [Data sources](docs/data-sources.md) · [Export formats](docs/exports.md) · [MIT License](LICENSE)
 
-A local quantity surveying toolkit for measured work, resource-based unit rates, bills of quantities, indexed cost estimates and development appraisal. Built around the methods in **Construction Quantification and Costing**.
+An open-source learning tool for UK construction quantification and costing. Practise take-off, unit-rate build-ups, bills of quantities, indexed estimates and development appraisal with worked examples and editable inputs.
 
 The Chinese–English browser workspace and Python CLI share one calculation engine. Inputs, price references, dates and calculation bases accompany exported results, with typed Excel schedules, printable reports and complete delivery packages for review.
+
+**[Why does the same footing cost £154.72 more?](docs/rounding-replay.md)** Run `python -S replay_rounding.py` to see what happens when the overlap is rounded away before it can be deducted. Both totals use the same synthetic rates and whole cubic metres.
 
 ![Bilingual estimating and appraisal workspace](docs/images/workspace.jpg)
 
@@ -36,6 +38,7 @@ The command checks documentation presence and the existing engine's input valida
 | Quantity takeoff | Area, volume, length, counts and rectangular centreline measurement. Continuous strip foundations show excavation, concrete and natural backfill separately. |
 | Unit-rate build-up | Material pack conversions and waste, whole-crew productivity, plant output, subcontract costs and markup. Transfer the priced rate to a BOQ item. |
 | Bill of quantities | Import CSV or add items in the browser. Calculate rounded line amounts, element totals and project allowances. Included-cost flags prevent adding preliminaries or OH&P twice. |
+| Measured BOQ | Link dimension records to bill items, square additions and deductions, abstract net quantities and apply rates. Export the drawing references, dimension sheets, abstract and priced BOQ. |
 | Comparable projects | Filter by function, region, currency, cost scope and evidence type; normalize compatible price/location indices and compare median, quartiles and budget deviations. |
 | Development appraisal | Annual end-of-period cashflows, NPV, conventional IRR, simple and discounted payback, and residual land value with profit on GDV or total cost. |
 | Residential options | Housing mixes, a detailed OCE, staged monthly borrowing, profit on cost, annualized IRR, finance-aware residual land value, independent option programmes and up to 49 cost/value sensitivities per option. |
@@ -64,12 +67,15 @@ All rates in [examples](examples/) are self-authored arithmetic inputs. Replace 
 python -m cost_analyzer demo --output outputs/demo
 python -m cost_analyzer estimate examples/early-estimate.json --output outputs/estimate
 python -m cost_analyzer boq --input examples/boq.csv --project examples/project.json --output outputs/boq
+python -m cost_analyzer measured-boq examples/measured-boq.json --output outputs/measured-boq
 python -m cost_analyzer benchmark --input data/synthetic_projects.csv --building-type office --currency GBP --source-type synthetic --output outputs/benchmark
 python -m cost_analyzer appraise examples/appraisal.json --output outputs/appraisal
 python -m cost_analyzer development examples/development-extended.json --output outputs/development --language bilingual
 ```
 
 Each report directory contains XLSX, HTML, UTF-8 CSV, JSON and ZIP. Add `--language zh`, `--language en` or `--language bilingual` to select the report language. [The export guide](docs/exports.md) documents units, stable identifiers and the package manifest. Run `python -m cost_analyzer --help` or append `--help` to a command for available flags.
+
+In the browser, open **Measured BOQ** to add bill items and dimension records, or select **Load worked example**. The example subtracts a junction overlap before pricing 1.440 m³, includes a £100 prime cost sum and lists daywork rates separately. The priced total is £351.20. See [the measurement-to-bill workflow](docs/measured-boq.md) for the input fields and rounding rules.
 
 For early-cost-advice coursework, select **Development options**, enter each housing mix and the required allowance bases, and compare the OCE, monthly finance and sensitivity tables. An option is recommended only when it meets the entered return-on-cost hurdle. [The development workflow](docs/development-workflow.md) explains embedded preliminaries, alternative reserve scopes and the distinction between completion indices and future inflation allowances. This module retains Decimal precision until display rounding.
 
@@ -82,6 +88,8 @@ The toolkit follows course topics in design economics, early estimating, centrel
 Net quantities and material waste are calculated separately. Rectangular strip geometry requires additional items for junctions, working space, support, bulking and disposal where applicable. Allowance percentages and VAT are user inputs; the software does not determine tax treatment or project-specific contractual measurement rules.
 
 Amounts use decimal arithmetic and round half up to two decimal places. BOQ quantities and rates support up to six decimal places; line totals are rounded before summation. Supplied mixed currencies, cost scopes, evidence types or index bases must be filtered or corrected before benchmarking. Nonconventional cashflows retain NPV but do not receive a potentially ambiguous IRR.
+
+Benchmark project IDs are trimmed before duplicate checking and remain case-sensitive. Filters must be a JSON object (or omitted). The saved `inputs` owns its filter snapshot and stores target indexes as exact numeric strings for replay; top-level index fields remain rounded display numbers. CLI and library delivery bundles preserve these inputs in `inputs.json`; HTTP exports retain the original request inputs. Replay from the saved inputs rather than the rounded display fields.
 
 ## Development and verification
 
