@@ -66,7 +66,8 @@ def main(argv=None):
         else:
             filters={key:getattr(args,key) for key in ('currency','building_type','region','cost_scope','source_type') if getattr(args,key)}
             result=benchmark(args.input.read_text(encoding='utf-8-sig'),filters,args.target_index,args.target_location_index)
-        paths=export_report(result,args.output,language=args.language)
+        sources = (args.input, args.project) if args.command == 'boq' else (args.input,)
+        paths=export_report(result,args.output,language=args.language,source_paths=sources)
         print(json.dumps({'result':result,'files':paths},ensure_ascii=False,indent=2,allow_nan=False));return 0
     except (ValueError,OSError,DecimalException,TypeError) as exc:
         print(f'Error: {exc}',file=sys.stderr);return 2

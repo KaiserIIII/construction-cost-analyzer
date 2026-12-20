@@ -542,13 +542,23 @@ def report_bundle(result,language='bilingual'):
     return deterministic_zip(members)
 
 
-def export_report(result,directory,name='report',language='bilingual'):
+def check_output_paths(destinations, source_paths):
+    """Check all destinations before writing, including alternate names for an input."""
+    sources = tuple(source_paths)
+    for path in destinations:
+        if path.exists() and any(path.samefile(source) for source in sources):
+            raise ValueError(f'Export would overwrite an input file ({path}). Choose another --output path. '
+                             '导出会覆盖输入文件，请另选输出路径。')
+
+
+def export_report(result,directory,name='report',language='bilingual',*,source_paths=()):
     language_check(language)
     if not name.replace('-','').replace('_','').isalnum():raise ValueError('Report name: letters, numbers, hyphen or underscore only')
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     contents={'json':(json_text(result,True)+'\n').encode('utf-8'),'csv':report_csv(result).encode('utf-8-sig'),
               'html':report_html(result,language).encode('utf-8'),'xlsx':report_xlsx(result,language),'zip':report_bundle(result,language)}
-    paths={}
-    for extension,content in contents.items():
-        path=directory/f'{name}.{extension}';path.write_bytes(content);paths[extension]=str(path)
-    return paths
+    paths = {ext: directory / f'{name}.{ext}' for ext in contents}
+    check_output_paths(paths.values(), source_paths)
+    for extension, path in paths.items():
+        path.write_bytes(contents[extension])
+    return {ext: str(path) for ext, path in paths.items()}
