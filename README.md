@@ -6,6 +6,8 @@ An open-source learning tool for UK construction quantification and costing. Pra
 
 The Chinese–English browser workspace and Python CLI share one calculation engine. Inputs, price references, dates and calculation bases accompany exported results, with typed Excel schedules, printable reports and complete delivery packages for review.
 
+**[Why does the same footing cost £154.72 more?](docs/rounding-replay.md)** Run `python -S replay_rounding.py` to see what happens when the overlap is rounded away before it can be deducted. Both totals use the same synthetic rates and whole cubic metres.
+
 ![Bilingual estimating and appraisal workspace](docs/images/workspace.jpg)
 
 ## Start the workspace
