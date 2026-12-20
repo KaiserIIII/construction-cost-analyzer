@@ -180,6 +180,40 @@ assert.throws(()=>ui.parseDevelopmentCSV(csv.replace('sold','guess')), /sale_bas
         content, _, _ = prepare_source({'filename': 'development-housing.csv', 'content': csv})
         self.assertIn('Sales record,2026-09-01,sold', content.decode('utf-8-sig'))
 
+    def test_explicit_blank_rate_source_cannot_inherit_the_project_reference(self):
+        from cost_analyzer.development import development
+        data = documented()
+        unit = data['options'][0]['units'][0]
+        self.assertNotIn('source_ref', unit)
+        self.assertEqual(self.review(data)['status'], 'documented')
+        for value in ('', '   '):
+            with self.subTest(value=value):
+                unit['source_ref'] = value
+                adopted = development(data)['options'][0]['housing'][0]
+                self.assertEqual(adopted['source_ref'], '')
+                review = self.review(data)
+                self.assertEqual(review['status'], 'incomplete')
+                missing = [(i['path'], i['option_id']) for i in review['issues']
+                           if i['code'] == 'missing_evidence']
+                self.assertEqual(missing, [('options[0].units[0].source_ref', 'O001')])
+
+    def test_review_output_cannot_overwrite_input_through_a_hard_link(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'input.json'
+            alias = Path(temp) / 'review.json'
+            original = json.dumps(documented()).encode('utf-8')
+            path.write_bytes(original)
+            try:
+                alias.hardlink_to(path)
+            except OSError as error:
+                self.skipTest(f'Hard links unavailable on the temporary volume: {error}')
+            run = subprocess.run([sys.executable, '-m', 'cost_analyzer', 'review', str(path),
+                                  '--output', str(alias)], cwd=ROOT, capture_output=True,
+                                 encoding='utf-8', timeout=30)
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn('overwrite', run.stderr)
+            self.assertEqual(path.read_bytes(), original)
+
     def test_review_output_cannot_overwrite_original_input(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'input.json'

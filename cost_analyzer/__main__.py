@@ -9,7 +9,7 @@ from .development import development
 from .measured_boq import measured_boq
 from .benchmarks import benchmark, read_boq_csv, generate_scenarios, scenario_csv
 from .examples import example
-from .reporting import export_report
+from .reporting import check_output_paths, export_report
 from .review import review_development
 
 
@@ -41,8 +41,8 @@ def main(argv=None):
     args=parser.parse_args(argv)
     try:
         if args.command=='review':
-            if args.output and args.output.resolve()==args.input.resolve():
-                raise ValueError('Review output must differ from the original input file')
+            if args.output:
+                check_output_paths((args.output,), (args.input,))
             review=review_development(read_json(args.input))
             content=json.dumps(review,ensure_ascii=False,indent=2,allow_nan=False)
             if args.output:

@@ -7,7 +7,9 @@ python -m cost_analyzer review my-development.json --output outputs/input-review
 
 The review runs locally using the standard library. It does not open references or upload inputs. It supplements the development calculator; existing `development` commands retain their numerical behavior and defaults.
 
-The output path must differ from the input path; the command rejects overwriting the original input with its review.
+Choose a separate output file. The command refuses to write through another name for the input file, including a hard link.
+
+请单独指定输出文件。如果输出路径和输入路径实际指向同一文件，哪怕两者名称不同，检查程序也会停止写入。
 
 检查在本地完成，不访问引用内容，也不上传输入。它是计算之外的资料检查；原有 `development` 计算入口和默认值保持兼容。计算成功不代表输入完整。浏览器保存输入时会包含表单当前采用的默认值；本检查不能判断这些值是否经过使用者确认。
 
@@ -33,6 +35,10 @@ Automation must read `status` and `warning_count`; exit 0 does not mean there ar
 - Asking/assumed sales evidence, evidence dated after the estimate, and reconstruction of embedded preliminaries produce warnings. An asking price is not a completed transaction. The tool cannot judge comparability or whether a claimed sold record is authentic.
 
 这些要求用于防止缺项被默认值掩盖，不构成通用计量规则。税务、规划、融资批准、污染治理、图纸面积和售价可比性仍须由使用者核对。
+
+If a housing row omits `source_ref`, its construction rate inherits the project reference. An explicitly blank row value leaves the exported source blank. The review reports `missing_evidence` at that row, even if the project has a reference.
+
+户型中省略 `source_ref` 时，建造单价继承项目级来源。若该字段明确填为空字符串或空格，导出时来源为空，检查结果会在对应户型标记 `missing_evidence`。
 
 ## Sales metadata / 售价记录
 

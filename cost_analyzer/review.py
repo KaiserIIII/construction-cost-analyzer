@@ -91,8 +91,9 @@ def review_development(data):
         for position, unit in enumerate(raw['units']):
             prefix = f'options[{index}].units[{position}]'
             required_text(unit.get('area_source_ref'), prefix + '.area_source_ref', oid)
-            required_text(unit.get('source_ref') or data.get('source_ref'),
-                          prefix + '.source_ref' if unit.get('source_ref') else 'source_ref', oid)
+            # Only an omitted unit reference inherits the project-level value.
+            rate_path = prefix + '.source_ref' if 'source_ref' in unit else 'source_ref'
+            required_text(adopted['housing'][position]['source_ref'], rate_path, oid)
             for key in ('sale_source_ref', 'sale_price_date', 'sale_basis'):
                 required_text(unit.get(key), prefix + '.' + key, oid)
             if Decimal(str(unit['sale_price'])) <= 0:
