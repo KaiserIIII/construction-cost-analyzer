@@ -20,7 +20,8 @@ def capture_inputs(function):
     return calculate
 
 
-def allowances(direct, settings, *, includes_preliminaries=False, includes_ohp=False):
+def allowances(direct, settings, *, includes_preliminaries=False, includes_ohp=False,
+               ohp_exclusion=ZERO):
     prelim_pct=pct(settings.get('preliminaries_pct',0),'preliminaries_pct')
     ohp_pct=pct(settings.get('overheads_profit_pct',0),'overheads_profit_pct')
     if includes_preliminaries and prelim_pct:
@@ -30,7 +31,10 @@ def allowances(direct, settings, *, includes_preliminaries=False, includes_ohp=F
     result={'direct_cost':output(direct,2)}
     breakdown=[{'label':'direct_cost','base':output(direct,2),'percent':0,'amount':output(direct,2)}]
     prelim=money(direct*prelim_pct/100)
-    ohp=money((direct+prelim)*ohp_pct/100)
+    if not ZERO <= ohp_exclusion <= direct:
+        raise ValueError('OH&P exclusion must be within direct cost')
+    ohp_base=direct+prelim-ohp_exclusion
+    ohp=money(ohp_base*ohp_pct/100)
     subtotal=direct+prelim+ohp
     contingency_pct=pct(settings.get('contingency_pct',0),'contingency_pct')
     fees_pct=pct(settings.get('fees_pct',0),'fees_pct')
@@ -39,7 +43,7 @@ def allowances(direct, settings, *, includes_preliminaries=False, includes_ohp=F
     # Fees include contingency in their base; VAT applies to cost plus fees.
     fees=money((subtotal+contingency)*fees_pct/100)
     vat=money((subtotal+contingency+fees)*vat_pct/100)
-    rows=[('preliminaries',direct,prelim_pct,prelim),('overheads_profit',direct+prelim,ohp_pct,ohp),
+    rows=[('preliminaries',direct,prelim_pct,prelim),('overheads_profit',ohp_base,ohp_pct,ohp),
           ('contingency',subtotal,contingency_pct,contingency),('fees',subtotal+contingency,fees_pct,fees),
           ('vat',subtotal+contingency+fees,vat_pct,vat)]
     for label,base,percent,amount in rows:
